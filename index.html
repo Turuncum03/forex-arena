@@ -21,7 +21,7 @@
     <div class="flex items-center gap-3">
       <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></div>
       <h1 class="text-lg font-bold tracking-tight text-white">FOREX ARENA <span class="text-xs font-normal text-emerald-400 ml-1">Sınıf Terminali</span></h1>
-      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Fiyatlar çekiliyor...</span>
+      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Gerçek veriler çekiliyor...</span>
     </div>
 
     <div id="userBar" class="hidden flex items-center gap-4 text-sm">
@@ -86,7 +86,7 @@
     <section class="xl:col-span-3 panel rounded-xl p-3 flex flex-col max-h-[82vh]">
       <div class="flex items-center justify-between mb-2 px-1">
         <h2 class="text-sm font-semibold text-white">Piyasalar (16)</h2>
-        <span class="text-[11px] text-slate-400">Anlık Fiyat</span>
+        <span class="text-[11px] text-slate-400">Gerçek Fiyat</span>
       </div>
       <div id="instrumentList" class="overflow-y-auto space-y-1 pr-1 flex-1"></div>
     </section>
@@ -191,27 +191,26 @@
       measurementId: "G-C2LXTNEQM2"
     };
 
-    const TWELVE_DATA_API_KEY = "fc5f063d8a4c4710b2739ae4f299f0c8";
     const INITIAL_BALANCE = 100000;
     const FAKE_DOMAIN = "forexarena.local";
 
     const INSTRUMENTS = [
-      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", api: "EUR/USD", base: 1.0850 },
-      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", api: "GBP/USD", base: 1.2720 },
-      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", api: "EUR/GBP", base: 0.8530 },
-      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", api: "USD/JPY", base: 154.20 },
-      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", api: "XAU/USD", base: 2680.0 },
-      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", api: "XAG/USD", base: 31.40 },
-      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", api: "WTI/USD", base: 69.50 },
-      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", api: "BRENT/USD", base: 73.20 },
-      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", api: "NDX", base: 20850 },
-      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", api: "SPX", base: 5980 },
-      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", api: "DJI", base: 44200 },
-      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", api: "GDAXI", base: 19600 },
-      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", api: "FCHI", base: 7250 },
-      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", api: "N225", base: 38900 },
-      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", base: 96500 },
-      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", base: 3620 }
+      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", base: 1.1650 },
+      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", base: 1.3350 },
+      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", base: 0.8725 },
+      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", base: 155.80 },
+      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", base: 4200.0 },
+      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", base: 56.0 },
+      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", base: 68.50 },
+      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", base: 72.20 },
+      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", base: 25600 },
+      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", base: 6850 },
+      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", base: 47800 },
+      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", base: 24500 },
+      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", base: 8800 },
+      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", base: 49800 },
+      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", base: 89000 },
+      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", base: 3150 }
     ];
 
     firebase.initializeApp(firebaseConfig);
@@ -232,20 +231,14 @@
       liveFlags[item.id] = false;
     });
 
-    // ==========================================
-    // DMCHARTS / HARİCİ GRAFİK FİYAT SENKRON NOKTASI
-    // Grafik kütüphanesinden yeni fiyat geldiğinde bu fonksiyonu çağırabilirsin:
-    // window.syncChartPrice("BTC", 97120.5)
-    // ==========================================
+    // Dış grafikten doğrudan gerçek fiyat aktarmak için:
+    // window.syncChartPrice("XAU/USD", 4215.5)
     window.syncChartPrice = function(symbolId, priceVal) {
       const num = parseFloat(priceVal);
       if (!prices.hasOwnProperty(symbolId) || isNaN(num) || num <= 0) return;
       prices[symbolId] = num;
       liveFlags[symbolId] = true;
-      renderInstrumentList();
-      updateActivePriceHeader();
-      renderPositions();
-      updateAccountSummary();
+      renderAllPriceViews();
     };
 
     auth.onAuthStateChanged(user => {
@@ -257,7 +250,7 @@
         subscribeUserData(user.uid);
         subscribeLeaderboard();
         selectInstrument(selectedSymbol);
-        startPriceEngine();
+        startRealDataEngine();
       } else {
         document.getElementById("authScreen").classList.remove("hidden");
         document.getElementById("terminalScreen").classList.add("hidden");
@@ -344,66 +337,68 @@
     }
 
     // ==========================================
-    // GERÇEK FİYAT ÇEKME (BINANCE + TWELVE DATA)
+    // GERÇEK VERİ KAYNAKLARI (BINANCE + FRANKFURTER FX)
     // ==========================================
-    async function fetchBinancePrices() {
-      const cryptoItems = INSTRUMENTS.filter(i => i.binance);
-      for (const inst of cryptoItems) {
+    async function fetchBinanceCrypto() {
+      const cryptos = INSTRUMENTS.filter(i => i.binance);
+      await Promise.all(cryptos.map(async inst => {
         try {
           const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${inst.binance}`);
           const data = await res.json();
-          if (data && data.price && !isNaN(parseFloat(data.price))) {
-            prices[inst.id] = parseFloat(data.price);
+          const val = parseFloat(data.price);
+          if (!isNaN(val) && val > 0) {
+            prices[inst.id] = val;
             liveFlags[inst.id] = true;
           }
         } catch {}
-      }
+      }));
     }
 
-    async function fetchTwelveDataPrices() {
-      const tdItems = INSTRUMENTS.filter(i => i.api);
-      if (!tdItems.length) return;
-      const symbolsParam = tdItems.map(i => i.api).join(",");
+    async function fetchFrankfurterFx() {
       try {
-        const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(symbolsParam)}&apikey=${TWELVE_DATA_API_KEY}`);
+        const res = await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,JPY");
         const data = await res.json();
+        const r = data && data.rates;
+        if (!r) return;
 
-        if (data && data.code) {
-          return;
+        if (r.EUR && r.EUR > 0) {
+          prices["EUR/USD"] = 1 / r.EUR;
+          liveFlags["EUR/USD"] = true;
         }
-
-        tdItems.forEach(inst => {
-          const entry = data[inst.api];
-          if (entry && entry.price && !isNaN(parseFloat(entry.price))) {
-            prices[inst.id] = parseFloat(entry.price);
-            liveFlags[inst.id] = true;
-          }
-        });
+        if (r.GBP && r.GBP > 0) {
+          prices["GBP/USD"] = 1 / r.GBP;
+          liveFlags["GBP/USD"] = true;
+        }
+        if (r.EUR && r.GBP && r.EUR > 0) {
+          prices["EUR/GBP"] = r.GBP / r.EUR;
+          liveFlags["EUR/GBP"] = true;
+        }
+        if (r.JPY && r.JPY > 0) {
+          prices["USD/JPY"] = r.JPY;
+          liveFlags["USD/JPY"] = true;
+        }
       } catch {}
     }
 
-    async function refreshAllPrices() {
-      await fetchBinancePrices();
-      await fetchTwelveDataPrices();
-
+    async function updateRealPrices() {
+      await Promise.all([fetchBinanceCrypto(), fetchFrankfurterFx()]);
       const liveCount = Object.values(liveFlags).filter(Boolean).length;
-      document.getElementById("dataStatus").textContent = `Gerçek Fiyat: ${liveCount}/16 ürün canlı`;
+      document.getElementById("dataStatus").textContent = `Gerçek API: ${liveCount}/16 ürün canlı (Kripto + FX)`;
+      renderAllPriceViews();
+    }
 
+    function renderAllPriceViews() {
       renderInstrumentList();
       updateActivePriceHeader();
       renderPositions();
       updateAccountSummary();
     }
 
-    function startPriceEngine() {
-      renderInstrumentList();
-      updateActivePriceHeader();
-      refreshAllPrices();
-
-      if (!window.__forexRefreshInterval) {
-        window.__forexRefreshInterval = setInterval(() => {
-          refreshAllPrices();
-        }, 15000);
+    function startRealDataEngine() {
+      renderAllPriceViews();
+      updateRealPrices();
+      if (!window.__realDataTimer) {
+        window.__realDataTimer = setInterval(updateRealPrices, 15000);
       }
     }
 
@@ -425,7 +420,9 @@
             <div>
               <div class="text-xs font-semibold flex items-center gap-1.5">
                 <span>${inst.name}</span>
-                <span class="w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-400" : "bg-amber-400"}" title="${isLive ? "Canlı veri" : "Referans fiyat"}"></span>
+                <span class="px-1.5 py-0.2 rounded text-[9px] ${isLive ? "bg-emerald-900/80 text-emerald-300" : "bg-slate-800 text-slate-400"}">
+                  ${isLive ? "CANLI" : "REF"}
+                </span>
               </div>
               <div class="text-[10px] text-slate-400">${inst.cat}</div>
             </div>
