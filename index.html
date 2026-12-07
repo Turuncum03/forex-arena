@@ -21,7 +21,7 @@
     <div class="flex items-center gap-3">
       <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></div>
       <h1 class="text-lg font-bold tracking-tight text-white">FOREX ARENA <span class="text-xs font-normal text-emerald-400 ml-1">Sınıf Terminali</span></h1>
-      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Fiyat akışı bekleniyor...</span>
+      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Bağlanıyor...</span>
     </div>
 
     <div id="userBar" class="hidden flex items-center gap-4 text-sm">
@@ -34,7 +34,7 @@
         <strong id="balanceDisplay" class="text-emerald-400 mono"></strong>
       </div>
       <div>
-        <span class="text-slate-400">Özkaynak (Equity):</span>
+        <span class="text-slate-400">Özkaynak:</span>
         <strong id="equityDisplay" class="text-sky-400 mono"></strong>
       </div>
       <button onclick="logoutUser()" class="px-3 py-1 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/60 text-xs">
@@ -86,7 +86,7 @@
     <section class="xl:col-span-3 panel rounded-xl p-3 flex flex-col max-h-[82vh]">
       <div class="flex items-center justify-between mb-2 px-1">
         <h2 class="text-sm font-semibold text-white">Piyasalar (16)</h2>
-        <span class="text-[11px] text-slate-400">Canlı Fiyat</span>
+        <span class="text-[11px] text-slate-400">Anlık Fiyat</span>
       </div>
       <div id="instrumentList" class="overflow-y-auto space-y-1 pr-1 flex-1"></div>
     </section>
@@ -99,9 +99,9 @@
             <span id="activeSymbolLabel" class="text-base font-bold text-white">EUR/USD</span>
             <span id="activeCategoryLabel" class="text-xs text-slate-400 ml-2">Forex</span>
           </div>
-          <div class="flex items-center gap-4 mono text-sm">
-            <div><span class="text-slate-400 text-xs">SATIŞ (Bid):</span> <span id="bidPrice" class="text-rose-400 font-semibold">-</span></div>
-            <div><span class="text-slate-400 text-xs">ALIŞ (Ask):</span> <span id="askPrice" class="text-emerald-400 font-semibold">-</span></div>
+          <div class="mono text-sm">
+            <span class="text-slate-400 text-xs">İŞLEM FİYATI:</span>
+            <span id="currentPriceDisplay" class="text-emerald-400 font-bold text-base ml-1">-</span>
           </div>
         </div>
         <div id="tv_chart_container" class="w-full h-[380px] rounded-lg overflow-hidden bg-slate-950"></div>
@@ -116,10 +116,10 @@
               <tr>
                 <th class="py-2">Ürün</th>
                 <th>Yön</th>
-                <th>Birim</th>
+                <th>Teminat</th>
                 <th>Kaldıraç</th>
-                <th>Giriş</th>
-                <th>Anlık</th>
+                <th>Giriş Fiyatı</th>
+                <th>Anlık Fiyat</th>
                 <th>Kar/Zarar</th>
                 <th></th>
               </tr>
@@ -134,7 +134,10 @@
     <section class="xl:col-span-3 flex flex-col gap-4">
       <!-- EMİR PANELİ -->
       <div class="panel rounded-xl p-4">
-        <h3 class="text-sm font-semibold text-white mb-3">Yeni Emir — <span id="orderSymbolTitle" class="text-emerald-400">EUR/USD</span></h3>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-white">Yeni Emir — <span id="orderSymbolTitle" class="text-emerald-400">EUR/USD</span></h3>
+          <span id="orderPriceBadge" class="text-xs font-semibold mono text-white bg-slate-800 px-2 py-0.5 rounded">-</span>
+        </div>
 
         <div class="space-y-3 text-xs">
           <div>
@@ -179,7 +182,7 @@
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     // ==========================================
-    // 1. KULLANICI YAPILANDIRMASI (BURAYI DOLDUR)
+    // YAPILANDIRMA (HAZIR GÖMÜLÜ)
     // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyDFi6-ILQd6XZFbCRLlbmwTdAl3_bi0pMg",
@@ -187,38 +190,33 @@
       projectId: "forex-arena-461b1",
       storageBucket: "forex-arena-461b1.firebasestorage.app",
       messagingSenderId: "456011222410",
-      appId: "1:456011222410:web:6b2beda29209ffad82cc73"
+      appId: "1:456011222410:web:6b2beda29209ffad82cc73",
+      measurementId: "G-C2LXTNEQM2"
     };
 
     const TWELVE_DATA_API_KEY = "fc5f063d8a4c4710b2739ae4f299f0c8";
     const INITIAL_BALANCE = 100000;
     const FAKE_DOMAIN = "forexarena.local";
 
-    // ==========================================
-    // 2. 16 ENSTRÜMAN TANIMI
-    // ==========================================
     const INSTRUMENTS = [
-      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", api: "EUR/USD", base: 1.0850, spread: 0.00015 },
-      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", api: "GBP/USD", base: 1.2720, spread: 0.00018 },
-      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", api: "EUR/GBP", base: 0.8530, spread: 0.00016 },
-      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", api: "USD/JPY", base: 154.20, spread: 0.02 },
-      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", api: "XAU/USD", base: 2680.0, spread: 0.45 },
-      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", api: "XAG/USD", base: 31.40, spread: 0.03 },
-      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", api: "WTI/USD", base: 69.50, spread: 0.04 },
-      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", api: "BRENT/USD", base: 73.20, spread: 0.04 },
-      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", api: "NDX", base: 20850, spread: 1.5 },
-      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", api: "SPX", base: 5980, spread: 0.6 },
-      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", api: "DJI", base: 44200, spread: 3.0 },
-      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", api: "GDAXI", base: 19600, spread: 1.5 },
-      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", api: "FCHI", base: 7250, spread: 1.2 },
-      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", api: "N225", base: 38900, spread: 5.0 },
-      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", api: "BTC/USD", base: 96500, spread: 15.0 },
-      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", api: "ETH/USD", base: 3620, spread: 1.2 }
+      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", api: "EUR/USD", base: 1.0850 },
+      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", api: "GBP/USD", base: 1.2720 },
+      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", api: "EUR/GBP", base: 0.8530 },
+      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", api: "USD/JPY", base: 154.20 },
+      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", api: "XAU/USD", base: 2680.0 },
+      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", api: "XAG/USD", base: 31.40 },
+      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", api: "WTI/USD", base: 69.50 },
+      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", api: "BRENT/USD", base: 73.20 },
+      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", api: "NDX", base: 20850 },
+      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", api: "SPX", base: 5980 },
+      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", api: "DJI", base: 44200 },
+      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", api: "GDAXI", base: 19600 },
+      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", api: "FCHI", base: 7250 },
+      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", api: "N225", base: 38900 },
+      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", api: "BTC/USD", base: 96500 },
+      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", api: "ETH/USD", base: 3620 }
     ];
 
-    // ==========================================
-    // 3. UYGULAMA DURUMU (STATE)
-    // ==========================================
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
@@ -232,12 +230,27 @@
     let prices = {};
 
     INSTRUMENTS.forEach(item => {
-      prices[item.id] = { mid: item.base, bid: item.base - item.spread / 2, ask: item.base + item.spread / 2 };
+      prices[item.id] = item.base;
     });
 
-    // ==========================================
-    // 4. GİRİŞ / KAYIT İŞLEMLERİ
-    // ==========================================
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("terminalScreen").classList.remove("hidden");
+        document.getElementById("userBar").classList.remove("hidden");
+        subscribeUserData(user.uid);
+        subscribeLeaderboard();
+        selectInstrument(selectedSymbol);
+        startPriceEngine();
+      } else {
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("terminalScreen").classList.add("hidden");
+        document.getElementById("userBar").classList.add("hidden");
+        document.getElementById("dataStatus").textContent = "Giriş bekleniyor";
+      }
+    });
+
     function switchAuthTab(mode) {
       authMode = mode;
       const isReg = mode === "register";
@@ -281,7 +294,7 @@
         } else {
           await auth.signInWithEmailAndPassword(email, password);
         }
-      } catch (err) {
+      } catch {
         errEl.textContent = "Giriş/Kayıt hatası: Kullanıcı adı veya şifre hatalı olabilir ya da bu kullanıcı adı zaten alınmış.";
       }
     }
@@ -289,23 +302,6 @@
     function logoutUser() {
       auth.signOut();
     }
-
-    auth.onAuthStateChanged(user => {
-      currentUser = user;
-      if (user) {
-        document.getElementById("authScreen").classList.add("hidden");
-        document.getElementById("terminalScreen").classList.remove("hidden");
-        document.getElementById("userBar").classList.remove("hidden");
-        subscribeUserData(user.uid);
-        subscribeLeaderboard();
-        selectInstrument(selectedSymbol);
-        startPriceEngine();
-      } else {
-        document.getElementById("authScreen").classList.remove("hidden");
-        document.getElementById("terminalScreen").classList.add("hidden");
-        document.getElementById("userBar").classList.add("hidden");
-      }
-    });
 
     function subscribeUserData(uid) {
       db.collection("traders").doc(uid).onSnapshot(doc => {
@@ -332,15 +328,11 @@
       });
     }
 
-    // ==========================================
-    // 5. FİYAT MOTORU (TWELVE DATA + CANLI MİKRO HAREKET)
-    // ==========================================
     let lastApiFetch = 0;
 
     async function fetchTwelveDataBatch() {
-      if (!TWELVE_DATA_API_KEY || TWELVE_DATA_API_KEY === "fc5f063d8a4c4710b2739ae4f299f0c8") return;
       const now = Date.now();
-      if (now - lastApiFetch < 20000) return; // Ücretsiz kota dostu 20 sn aralık
+      if (now - lastApiFetch < 20000) return;
       lastApiFetch = now;
 
       const symbolsParam = INSTRUMENTS.map(i => i.api).join(",");
@@ -352,57 +344,36 @@
         INSTRUMENTS.forEach(inst => {
           const entry = data[inst.api] || (INSTRUMENTS.length === 1 ? data : null);
           if (entry && entry.price && !isNaN(parseFloat(entry.price))) {
-            const mid = parseFloat(entry.price);
-            prices[inst.id] = {
-              mid,
-              bid: mid - inst.spread / 2,
-              ask: mid + inst.spread / 2
-            };
+            prices[inst.id] = parseFloat(entry.price);
             liveCount++;
           }
         });
 
         document.getElementById("dataStatus").textContent = liveCount > 0
-          ? `Twelve Data Canlı (${liveCount}/16 ürün)`
-          : "Simüle/Önbellek Canlı Akış Aktif";
+          ? `Canlı Veri (${liveCount}/16 ürün)`
+          : "Referans Fiyatlar Aktif";
+
+        renderInstrumentList();
+        updateActivePriceHeader();
+        renderPositions();
+        updateAccountSummary();
       } catch {
-        document.getElementById("dataStatus").textContent = "Yedek Canlı Akış Aktif";
+        document.getElementById("dataStatus").textContent = "Referans Fiyatlar Aktif";
       }
-    }
-
-    function tickPrices() {
-      INSTRUMENTS.forEach(inst => {
-        const cur = prices[inst.id];
-        const vol = inst.cat === "Kripto" ? 0.0008 : inst.cat === "Endeks" ? 0.0003 : 0.00015;
-        const delta = cur.mid * vol * (Math.random() - 0.5) * 2;
-        const nextMid = Math.max(0.0001, cur.mid + delta);
-        prices[inst.id] = {
-          mid: nextMid,
-          bid: nextMid - inst.spread / 2,
-          ask: nextMid + inst.spread / 2
-        };
-      });
-
-      renderInstrumentList();
-      updateActivePriceHeader();
-      renderPositions();
-      updateAccountSummary();
     }
 
     function startPriceEngine() {
+      renderInstrumentList();
+      updateActivePriceHeader();
       fetchTwelveDataBatch();
-      tickPrices();
+
       if (!window.__forexInterval) {
         window.__forexInterval = setInterval(() => {
-          tickPrices();
           fetchTwelveDataBatch();
-        }, 2500);
+        }, 25000);
       }
     }
 
-    // ==========================================
-    // 6. ARAYÜZ & TRADINGVIEW GRAFİK
-    // ==========================================
     function formatPrice(symbolId, val) {
       if (symbolId === "USD/JPY") return val.toFixed(2);
       if (["EUR/USD", "GBP/USD", "EUR/GBP"].includes(symbolId)) return val.toFixed(5);
@@ -421,7 +392,7 @@
               <div class="text-xs font-semibold">${inst.name}</div>
               <div class="text-[10px] text-slate-400">${inst.cat}</div>
             </div>
-            <div class="text-xs font-semibold mono text-emerald-400">${formatPrice(inst.id, p.mid)}</div>
+            <div class="text-xs font-semibold mono text-emerald-400">${formatPrice(inst.id, p)}</div>
           </button>
         `;
       }).join("");
@@ -440,9 +411,10 @@
 
     function updateActivePriceHeader() {
       const p = prices[selectedSymbol];
-      if (!p) return;
-      document.getElementById("bidPrice").textContent = formatPrice(selectedSymbol, p.bid);
-      document.getElementById("askPrice").textContent = formatPrice(selectedSymbol, p.ask);
+      if (p === undefined) return;
+      const formatted = formatPrice(selectedSymbol, p);
+      document.getElementById("currentPriceDisplay").textContent = formatted;
+      document.getElementById("orderPriceBadge").textContent = formatted;
     }
 
     function loadTradingViewWidget(tvSymbol) {
@@ -465,16 +437,12 @@
       }
     }
 
-    // ==========================================
-    // 7. İŞLEM AÇMA / KAPATMA & KAR-ZARAR
-    // ==========================================
     function calcPositionPnL(pos) {
-      const cur = prices[pos.symbol];
-      if (!cur) return 0;
-      const exitPrice = pos.side === "BUY" ? cur.bid : cur.ask;
+      const curPrice = prices[pos.symbol];
+      if (!curPrice) return 0;
       const rawPct = pos.side === "BUY"
-        ? (exitPrice - pos.entryPrice) / pos.entryPrice
-        : (pos.entryPrice - exitPrice) / pos.entryPrice;
+        ? (curPrice - pos.entryPrice) / pos.entryPrice
+        : (pos.entryPrice - curPrice) / pos.entryPrice;
       return pos.margin * pos.leverage * rawPct;
     }
 
@@ -493,8 +461,7 @@
         return;
       }
 
-      const p = prices[selectedSymbol];
-      const entryPrice = side === "BUY" ? p.ask : p.bid;
+      const entryPrice = prices[selectedSymbol];
       const notional = margin * leverage;
 
       try {
@@ -516,7 +483,7 @@
             openedAt: Date.now()
           });
         });
-        fb.textContent = `${selectedSymbol} ${side} pozisyonu $${margin.toLocaleString()} teminat ile açıldı.`;
+        fb.textContent = `${selectedSymbol} ${side} işlemi ${formatPrice(selectedSymbol, entryPrice)} fiyatından açıldı.`;
       } catch (err) {
         fb.textContent = err.message || "İşlem açılamadı.";
       }
@@ -553,7 +520,6 @@
 
       tbody.innerHTML = positions.map(pos => {
         const cur = prices[pos.symbol];
-        const mark = pos.side === "BUY" ? cur.bid : cur.ask;
         const pnl = calcPositionPnL(pos);
         const pnlColor = pnl >= 0 ? "text-emerald-400" : "text-rose-400";
         return `
@@ -563,7 +529,7 @@
             <td>$${pos.margin.toLocaleString()}</td>
             <td>${pos.leverage}x</td>
             <td>${formatPrice(pos.symbol, pos.entryPrice)}</td>
-            <td>${formatPrice(pos.symbol, mark)}</td>
+            <td>${formatPrice(pos.symbol, cur)}</td>
             <td class="${pnlColor} font-semibold">${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}</td>
             <td class="text-right">
               <button onclick="closePosition('${pos.id}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-[11px]">Kapat</button>
