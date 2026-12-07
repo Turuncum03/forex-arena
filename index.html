@@ -21,7 +21,7 @@
     <div class="flex items-center gap-3">
       <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></div>
       <h1 class="text-lg font-bold tracking-tight text-white">FOREX ARENA <span class="text-xs font-normal text-emerald-400 ml-1">Sınıf Terminali</span></h1>
-      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Gerçek veriler çekiliyor...</span>
+      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hyperliquid & Binance bağlanıyor...</span>
     </div>
 
     <div id="userBar" class="hidden flex items-center gap-4 text-sm">
@@ -86,7 +86,7 @@
     <section class="xl:col-span-3 panel rounded-xl p-3 flex flex-col max-h-[82vh]">
       <div class="flex items-center justify-between mb-2 px-1">
         <h2 class="text-sm font-semibold text-white">Piyasalar (16)</h2>
-        <span class="text-[11px] text-slate-400">Gerçek Fiyat</span>
+        <span id="activeSourceBadge" class="text-[11px] text-emerald-400">Hyperliquid + Binance</span>
       </div>
       <div id="instrumentList" class="overflow-y-auto space-y-1 pr-1 flex-1"></div>
     </section>
@@ -194,23 +194,24 @@
     const INITIAL_BALANCE = 100000;
     const FAKE_DOMAIN = "forexarena.local";
 
+    // Altın (GOLD-USDC) ve Gümüş (SILVER-USDC) öncelikli Hyperliquid eşleştirmeleri dahil 16 enstrüman
     const INSTRUMENTS = [
-      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", base: 1.1650 },
-      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", base: 1.3350 },
-      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", base: 0.8725 },
-      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", base: 155.80 },
-      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", fapi: "XAUUSDT", hlKeys: ["xyz:GOLD", "GOLD"], base: 4200.0 },
-      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", fapi: "XAGUSDT", hlKeys: ["xyz:SILVER", "SILVER"], base: 56.0 },
-      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", hlKeys: ["xyz:CL", "xyz:WTI", "CL", "WTI"], base: 68.50 },
-      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", hlKeys: ["xyz:BRENTOIL", "xyz:BRENT", "BRENTOIL", "BRENT"], base: 72.20 },
-      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", hlKeys: ["xyz:XYZ100", "xyz:NDX", "xyz:NAS100", "xyz:QQQ"], base: 25600 },
-      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", hlKeys: ["xyz:SPX", "xyz:US500", "xyz:SPY"], base: 6850 },
-      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", hlKeys: ["xyz:US30", "xyz:DJI", "xyz:DIA"], base: 47800 },
-      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", hlKeys: ["xyz:DAX"], base: 24500 },
-      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", hlKeys: ["xyz:FRA40", "xyz:CAC40"], base: 8800 },
-      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", hlKeys: ["xyz:JP225", "xyz:NIKKEI"], base: 49800 },
-      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", base: 89000 },
-      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", base: 3150 }
+      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", hlKeys: ["EUR-USDC", "xyz:EUR", "EUR"], base: 1.1650 },
+      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", hlKeys: ["GBP-USDC", "xyz:GBP", "GBP"], base: 1.3350 },
+      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", hlKeys: ["EURGBP-USDC", "xyz:EURGBP"], base: 0.8725 },
+      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", hlKeys: ["JPY-USDC", "xyz:JPY", "JPY"], base: 155.80 },
+      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Hyperliquid · GOLD-USDC", tv: "OANDA:XAUUSD", hlKeys: ["GOLD-USDC", "xyz:GOLD", "GOLD", "XAU-USDC", "XAU"], base: 4200.0 },
+      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Hyperliquid · SILVER-USDC", tv: "OANDA:XAGUSD", hlKeys: ["SILVER-USDC", "xyz:SILVER", "SILVER", "XAG-USDC", "XAG"], base: 56.0 },
+      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", hlKeys: ["CL-USDC", "WTI-USDC", "xyz:CL", "xyz:WTI", "CL", "WTI"], base: 68.50 },
+      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", hlKeys: ["BRENTOIL-USDC", "BRENT-USDC", "xyz:BRENTOIL", "xyz:BRENT", "BRENTOIL"], base: 72.20 },
+      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", hlKeys: ["XYZ100-USDC", "NDX-USDC", "xyz:XYZ100", "xyz:NDX", "xyz:NAS100"], base: 25600 },
+      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", hlKeys: ["SPX-USDC", "US500-USDC", "xyz:SPX", "xyz:US500"], base: 6850 },
+      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", hlKeys: ["US30-USDC", "DJI-USDC", "xyz:US30", "xyz:DJI"], base: 47800 },
+      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", hlKeys: ["DAX-USDC", "xyz:DAX"], base: 24500 },
+      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", hlKeys: ["FRA40-USDC", "xyz:FRA40", "xyz:CAC40"], base: 8800 },
+      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", hlKeys: ["JP225-USDC", "xyz:JP225", "xyz:NIKKEI"], base: 49800 },
+      { id: "BTC", name: "BTC/USD", cat: "Binance · BTCUSDT", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", hlKeys: ["BTC-USDC", "BTC"], base: 89000 },
+      { id: "ETH", name: "ETH/USD", cat: "Binance · ETHUSDT", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", hlKeys: ["ETH-USDC", "ETH"], base: 3150 }
     ];
 
     firebase.initializeApp(firebaseConfig);
@@ -225,10 +226,12 @@
     let selectedSymbol = INSTRUMENTS[0].id;
     let prices = {};
     let liveFlags = {};
+    let sourceMap = {};
 
     INSTRUMENTS.forEach(item => {
       prices[item.id] = item.base;
       liveFlags[item.id] = false;
+      sourceMap[item.id] = "REF";
     });
 
     auth.onAuthStateChanged(user => {
@@ -240,7 +243,7 @@
         subscribeUserData(user.uid);
         subscribeLeaderboard();
         selectInstrument(selectedSymbol);
-        startRealDataEngine();
+        startPriceEngine();
       } else {
         document.getElementById("authScreen").classList.remove("hidden");
         document.getElementById("terminalScreen").classList.add("hidden");
@@ -327,39 +330,9 @@
     }
 
     // ==========================================
-    // BINANCE + HYPERLIQUID + FX AKIŞI
+    // HYPERLIQUID (GOLD-USDC, SILVER-USDC + DİĞERLERİ) & BINANCE
     // ==========================================
-    async function fetchBinanceSpot() {
-      const cryptos = INSTRUMENTS.filter(i => i.binance);
-      await Promise.all(cryptos.map(async inst => {
-        try {
-          const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${inst.binance}`);
-          const data = await res.json();
-          const val = parseFloat(data.price);
-          if (!isNaN(val) && val > 0) {
-            prices[inst.id] = val;
-            liveFlags[inst.id] = true;
-          }
-        } catch {}
-      }));
-    }
-
-    async function fetchBinanceFutures() {
-      const fapiItems = INSTRUMENTS.filter(i => i.fapi);
-      await Promise.all(fapiItems.map(async inst => {
-        try {
-          const res = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${inst.fapi}`);
-          const data = await res.json();
-          const val = parseFloat(data.price);
-          if (!isNaN(val) && val > 0) {
-            prices[inst.id] = val;
-            liveFlags[inst.id] = true;
-          }
-        } catch {}
-      }));
-    }
-
-    async function fetchHyperliquidMids() {
+    async function fetchHyperliquidAllMids() {
       try {
         const res = await fetch("https://api.hyperliquid.xyz/info", {
           method: "POST",
@@ -369,14 +342,22 @@
         const mids = await res.json();
         if (!mids || typeof mids !== "object") return;
 
+        // Tüm anahtarları büyük harfle de arayabilmek için normalize harita oluştur
+        const normalizedMids = {};
+        Object.keys(mids).forEach(k => {
+          normalizedMids[k.toUpperCase()] = mids[k];
+        });
+
         INSTRUMENTS.forEach(inst => {
-          if (liveFlags[inst.id] || !Array.isArray(inst.hlKeys)) return;
+          if (!Array.isArray(inst.hlKeys)) return;
           for (const key of inst.hlKeys) {
-            if (mids[key] !== undefined) {
-              const val = parseFloat(mids[key]);
-              if (!isNaN(val) && val > 0) {
-                prices[inst.id] = val;
+            const rawVal = mids[key] !== undefined ? mids[key] : normalizedMids[key.toUpperCase()];
+            if (rawVal !== undefined) {
+              const num = parseFloat(rawVal);
+              if (!isNaN(num) && num > 0) {
+                prices[inst.id] = num;
                 liveFlags[inst.id] = true;
+                sourceMap[inst.id] = `HL:${key}`;
                 break;
               }
             }
@@ -385,36 +366,26 @@
       } catch {}
     }
 
-    async function fetchFxRates() {
-      try {
-        const res = await fetch("https://open.er-api.com/v6/latest/USD");
-        const data = await res.json();
-        const r = data && data.rates;
-        if (!r) return;
-
-        if (r.EUR > 0) {
-          prices["EUR/USD"] = 1 / r.EUR;
-          liveFlags["EUR/USD"] = true;
-        }
-        if (r.GBP > 0) {
-          prices["GBP/USD"] = 1 / r.GBP;
-          liveFlags["GBP/USD"] = true;
-        }
-        if (r.EUR > 0 && r.GBP > 0) {
-          prices["EUR/GBP"] = r.GBP / r.EUR;
-          liveFlags["EUR/GBP"] = true;
-        }
-        if (r.JPY > 0) {
-          prices["USD/JPY"] = r.JPY;
-          liveFlags["USD/JPY"] = true;
-        }
-      } catch {}
+    async function fetchBinanceSpot() {
+      const cryptos = INSTRUMENTS.filter(i => i.binance);
+      await Promise.all(cryptos.map(async inst => {
+        try {
+          const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${inst.binance}`);
+          const data = await res.json();
+          const num = parseFloat(data.price);
+          if (!isNaN(num) && num > 0) {
+            prices[inst.id] = num;
+            liveFlags[inst.id] = true;
+            sourceMap[inst.id] = "BINANCE";
+          }
+        } catch {}
+      }));
     }
 
-    async function updateRealPrices() {
-      await Promise.all([fetchBinanceSpot(), fetchBinanceFutures(), fetchHyperliquidMids(), fetchFxRates()]);
+    async function updateLivePrices() {
+      await Promise.all([fetchHyperliquidAllMids(), fetchBinanceSpot()]);
       const liveCount = Object.values(liveFlags).filter(Boolean).length;
-      document.getElementById("dataStatus").textContent = `Gerçek Kaynak: ${liveCount}/16 ürün canlı`;
+      document.getElementById("dataStatus").textContent = `Canlı Akış: ${liveCount}/16 ürün aktif`;
       renderAllPriceViews();
     }
 
@@ -425,11 +396,11 @@
       updateAccountSummary();
     }
 
-    function startRealDataEngine() {
+    function startPriceEngine() {
       renderAllPriceViews();
-      updateRealPrices();
-      if (!window.__realDataTimer) {
-        window.__realDataTimer = setInterval(updateRealPrices, 10000);
+      updateLivePrices();
+      if (!window.__hlPriceInterval) {
+        window.__hlPriceInterval = setInterval(updateLivePrices, 5000);
       }
     }
 
@@ -446,13 +417,14 @@
         const active = inst.id === selectedSymbol;
         const p = prices[inst.id];
         const isLive = liveFlags[inst.id];
+        const src = sourceMap[inst.id] || "REF";
         return `
           <button onclick="selectInstrument('${inst.id}')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition ${active ? "bg-emerald-950/70 border border-emerald-700/60 text-white" : "hover:bg-slate-800/70 text-slate-300"}">
             <div>
               <div class="text-xs font-semibold flex items-center gap-1.5">
                 <span>${inst.name}</span>
                 <span class="px-1.5 py-0.2 rounded text-[9px] ${isLive ? "bg-emerald-900/80 text-emerald-300" : "bg-slate-800 text-slate-400"}">
-                  ${isLive ? "CANLI" : "REF"}
+                  ${isLive ? src : "REF"}
                 </span>
               </div>
               <div class="text-[10px] text-slate-400">${inst.cat}</div>
