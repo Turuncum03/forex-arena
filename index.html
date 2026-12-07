@@ -21,7 +21,7 @@
     <div class="flex items-center gap-3">
       <div class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></div>
       <h1 class="text-lg font-bold tracking-tight text-white">FOREX ARENA <span class="text-xs font-normal text-emerald-400 ml-1">Sınıf Terminali</span></h1>
-      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Bağlanıyor...</span>
+      <span id="dataStatus" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Fiyatlar çekiliyor...</span>
     </div>
 
     <div id="userBar" class="hidden flex items-center gap-4 text-sm">
@@ -91,7 +91,7 @@
       <div id="instrumentList" class="overflow-y-auto space-y-1 pr-1 flex-1"></div>
     </section>
 
-    <!-- ORTA: TRADINGVIEW GRAFİK + AÇIK POZİSYONLAR -->
+    <!-- ORTA: GRAFİK + AÇIK POZİSYONLAR -->
     <section class="xl:col-span-6 flex flex-col gap-4">
       <div class="panel rounded-xl p-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -210,8 +210,8 @@
       { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", api: "GDAXI", base: 19600 },
       { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", api: "FCHI", base: 7250 },
       { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", api: "N225", base: 38900 },
-      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", api: "BTC/USD", base: 96500 },
-      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", api: "ETH/USD", base: 3620 }
+      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", base: 96500 },
+      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", base: 3620 }
     ];
 
     firebase.initializeApp(firebaseConfig);
@@ -225,12 +225,28 @@
     let leaderboardUsers = [];
     let selectedSymbol = INSTRUMENTS[0].id;
     let prices = {};
-    let liveSyncedMap = {};
+    let liveFlags = {};
 
     INSTRUMENTS.forEach(item => {
       prices[item.id] = item.base;
-      liveSyncedMap[item.id] = false;
+      liveFlags[item.id] = false;
     });
+
+    // ==========================================
+    // DMCHARTS / HARİCİ GRAFİK FİYAT SENKRON NOKTASI
+    // Grafik kütüphanesinden yeni fiyat geldiğinde bu fonksiyonu çağırabilirsin:
+    // window.syncChartPrice("BTC", 97120.5)
+    // ==========================================
+    window.syncChartPrice = function(symbolId, priceVal) {
+      const num = parseFloat(priceVal);
+      if (!prices.hasOwnProperty(symbolId) || isNaN(num) || num <= 0) return;
+      prices[symbolId] = num;
+      liveFlags[symbolId] = true;
+      renderInstrumentList();
+      updateActivePriceHeader();
+      renderPositions();
+      updateAccountSummary();
+    };
 
     auth.onAuthStateChanged(user => {
       currentUser = user;
@@ -327,49 +343,51 @@
       });
     }
 
-    let lastApiFetch = 0;
+    // ==========================================
+    // GERÇEK FİYAT ÇEKME (BINANCE + TWELVE DATA)
+    // ==========================================
+    async function fetchBinancePrices() {
+      const cryptoItems = INSTRUMENTS.filter(i => i.binance);
+      for (const inst of cryptoItems) {
+        try {
+          const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${inst.binance}`);
+          const data = await res.json();
+          if (data && data.price && !isNaN(parseFloat(data.price))) {
+            prices[inst.id] = parseFloat(data.price);
+            liveFlags[inst.id] = true;
+          }
+        } catch {}
+      }
+    }
 
-    async function fetchTwelveDataBatch() {
-      const now = Date.now();
-      if (now - lastApiFetch < 30000) return;
-      lastApiFetch = now;
-
-      const symbolsParam = INSTRUMENTS.map(i => i.api).join(",");
+    async function fetchTwelveDataPrices() {
+      const tdItems = INSTRUMENTS.filter(i => i.api);
+      if (!tdItems.length) return;
+      const symbolsParam = tdItems.map(i => i.api).join(",");
       try {
         const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(symbolsParam)}&apikey=${TWELVE_DATA_API_KEY}`);
         const data = await res.json();
 
         if (data && data.code) {
-          document.getElementById("dataStatus").textContent = "API Kota/Plan Sınırı — Canlı Akış Aktif";
           return;
         }
 
-        let liveCount = 0;
-        INSTRUMENTS.forEach(inst => {
-          const entry = data[inst.api] || (INSTRUMENTS.length === 1 ? data : null);
+        tdItems.forEach(inst => {
+          const entry = data[inst.api];
           if (entry && entry.price && !isNaN(parseFloat(entry.price))) {
             prices[inst.id] = parseFloat(entry.price);
-            liveSyncedMap[inst.id] = true;
-            liveCount++;
+            liveFlags[inst.id] = true;
           }
         });
-
-        document.getElementById("dataStatus").textContent = liveCount > 0
-          ? `Twelve Data (${liveCount}/16) + Canlı Akış`
-          : "Canlı Fiyat Akışı Aktif";
-      } catch {
-        document.getElementById("dataStatus").textContent = "Canlı Fiyat Akışı Aktif";
-      }
+      } catch {}
     }
 
-    function pulseLivePrices() {
-      INSTRUMENTS.forEach(inst => {
-        const cur = prices[inst.id];
-        if (!cur) return;
-        const pct = inst.cat === "Kripto" ? 0.0004 : inst.cat === "Endeks" ? 0.00015 : 0.00008;
-        const move = cur * pct * (Math.random() - 0.5) * 2;
-        prices[inst.id] = Math.max(0.0001, cur + move);
-      });
+    async function refreshAllPrices() {
+      await fetchBinancePrices();
+      await fetchTwelveDataPrices();
+
+      const liveCount = Object.values(liveFlags).filter(Boolean).length;
+      document.getElementById("dataStatus").textContent = `Gerçek Fiyat: ${liveCount}/16 ürün canlı`;
 
       renderInstrumentList();
       updateActivePriceHeader();
@@ -380,18 +398,12 @@
     function startPriceEngine() {
       renderInstrumentList();
       updateActivePriceHeader();
-      fetchTwelveDataBatch();
+      refreshAllPrices();
 
-      if (!window.__forexTickInterval) {
-        window.__forexTickInterval = setInterval(() => {
-          pulseLivePrices();
-        }, 2500);
-      }
-
-      if (!window.__forexApiInterval) {
-        window.__forexApiInterval = setInterval(() => {
-          fetchTwelveDataBatch();
-        }, 30000);
+      if (!window.__forexRefreshInterval) {
+        window.__forexRefreshInterval = setInterval(() => {
+          refreshAllPrices();
+        }, 15000);
       }
     }
 
@@ -407,10 +419,14 @@
       container.innerHTML = INSTRUMENTS.map(inst => {
         const active = inst.id === selectedSymbol;
         const p = prices[inst.id];
+        const isLive = liveFlags[inst.id];
         return `
           <button onclick="selectInstrument('${inst.id}')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition ${active ? "bg-emerald-950/70 border border-emerald-700/60 text-white" : "hover:bg-slate-800/70 text-slate-300"}">
             <div>
-              <div class="text-xs font-semibold">${inst.name}</div>
+              <div class="text-xs font-semibold flex items-center gap-1.5">
+                <span>${inst.name}</span>
+                <span class="w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-400" : "bg-amber-400"}" title="${isLive ? "Canlı veri" : "Referans fiyat"}"></span>
+              </div>
               <div class="text-[10px] text-slate-400">${inst.cat}</div>
             </div>
             <div class="text-xs font-semibold mono text-emerald-400">${formatPrice(inst.id, p)}</div>
