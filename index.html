@@ -195,22 +195,22 @@
     const FAKE_DOMAIN = "forexarena.local";
 
     const INSTRUMENTS = [
-      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", base: 1.1650 },
-      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", base: 1.3350 },
-      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", base: 0.8725 },
-      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", base: 155.80 },
-      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", base: 4200.0 },
-      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", base: 56.0 },
-      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", base: 68.50 },
-      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", base: 72.20 },
-      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", base: 25600 },
-      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", base: 6850 },
-      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", base: 47800 },
-      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", base: 24500 },
-      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", base: 8800 },
-      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", base: 49800 },
-      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", base: 89000 },
-      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", base: 3150 }
+      { id: "EUR/USD", name: "EUR/USD", cat: "Forex", tv: "FX:EURUSD", hlKeys: ["xyz:EUR", "EUR"], base: 1.1650 },
+      { id: "GBP/USD", name: "GBP/USD", cat: "Forex", tv: "FX:GBPUSD", hlKeys: ["xyz:GBP", "GBP"], base: 1.3350 },
+      { id: "EUR/GBP", name: "EUR/GBP", cat: "Forex", tv: "FX:EURGBP", hlKeys: ["xyz:EURGBP"], base: 0.8725 },
+      { id: "USD/JPY", name: "USD/JPY", cat: "Forex", tv: "FX:USDJPY", hlKeys: ["xyz:JPY", "JPY"], base: 155.80 },
+      { id: "XAU/USD", name: "XAU/USD (Altın)", cat: "Emtia", tv: "OANDA:XAUUSD", fapi: "XAUUSDT", hlKeys: ["xyz:GOLD", "GOLD"], base: 4200.0 },
+      { id: "XAG/USD", name: "XAG/USD (Gümüş)", cat: "Emtia", tv: "OANDA:XAGUSD", fapi: "XAGUSDT", hlKeys: ["xyz:SILVER", "SILVER"], base: 56.0 },
+      { id: "WTI", name: "WTI Ham Petrol", cat: "Enerji", tv: "TVC:USOIL", hlKeys: ["xyz:CL", "xyz:WTI", "CL"], base: 68.50 },
+      { id: "BRENT", name: "Brent Petrol", cat: "Enerji", tv: "TVC:UKOIL", hlKeys: ["xyz:BRENTOIL", "xyz:BRENT", "BRENTOIL"], base: 72.20 },
+      { id: "US100", name: "US100 (Nasdaq)", cat: "Endeks", tv: "OANDA:NAS100USD", hlKeys: ["xyz:XYZ100", "xyz:NDX", "xyz:NAS100"], base: 25600 },
+      { id: "US500", name: "US500 (S&P 500)", cat: "Endeks", tv: "OANDA:SPX500USD", hlKeys: ["xyz:SPX", "xyz:US500"], base: 6850 },
+      { id: "US30", name: "US30 (Dow Jones)", cat: "Endeks", tv: "OANDA:US30USD", hlKeys: ["xyz:US30", "xyz:DJI"], base: 47800 },
+      { id: "DAX", name: "DAX 40", cat: "Endeks", tv: "XETR:DAX", hlKeys: ["xyz:DAX"], base: 24500 },
+      { id: "FRA40", name: "FRA40 (CAC 40)", cat: "Endeks", tv: "EURONEXT:PX1", hlKeys: ["xyz:FRA40", "xyz:CAC40"], base: 8800 },
+      { id: "JAPAN225", name: "JAPAN225 (Nikkei)", cat: "Endeks", tv: "TVC:NI225", hlKeys: ["xyz:JP225", "xyz:NIKKEI"], base: 49800 },
+      { id: "BTC", name: "BTC/USD", cat: "Kripto", tv: "BINANCE:BTCUSDT", binance: "BTCUSDT", hlKeys: ["BTC"], base: 89000 },
+      { id: "ETH", name: "ETH/USD", cat: "Kripto", tv: "BINANCE:ETHUSDT", binance: "ETHUSDT", hlKeys: ["ETH"], base: 3150 }
     ];
 
     firebase.initializeApp(firebaseConfig);
@@ -230,16 +230,6 @@
       prices[item.id] = item.base;
       liveFlags[item.id] = false;
     });
-
-    // Dış grafikten doğrudan gerçek fiyat aktarmak için:
-    // window.syncChartPrice("XAU/USD", 4215.5)
-    window.syncChartPrice = function(symbolId, priceVal) {
-      const num = parseFloat(priceVal);
-      if (!prices.hasOwnProperty(symbolId) || isNaN(num) || num <= 0) return;
-      prices[symbolId] = num;
-      liveFlags[symbolId] = true;
-      renderAllPriceViews();
-    };
 
     auth.onAuthStateChanged(user => {
       currentUser = user;
@@ -337,9 +327,9 @@
     }
 
     // ==========================================
-    // GERÇEK VERİ KAYNAKLARI (BINANCE + FRANKFURTER FX)
+    // BINANCE + HYPERLIQUID + FRANKFURTER AKIŞI
     // ==========================================
-    async function fetchBinanceCrypto() {
+    async function fetchBinanceSpot() {
       const cryptos = INSTRUMENTS.filter(i => i.binance);
       await Promise.all(cryptos.map(async inst => {
         try {
@@ -354,6 +344,47 @@
       }));
     }
 
+    async function fetchBinanceFutures() {
+      const fapiItems = INSTRUMENTS.filter(i => i.fapi);
+      await Promise.all(fapiItems.map(async inst => {
+        try {
+          const res = await fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${inst.fapi}`);
+          const data = await res.json();
+          const val = parseFloat(data.price);
+          if (!isNaN(val) && val > 0) {
+            prices[inst.id] = val;
+            liveFlags[inst.id] = true;
+          }
+        } catch {}
+      }));
+    }
+
+    async function fetchHyperliquidMids() {
+      try {
+        const res = await fetch("https://api.hyperliquid.xyz/info", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "allMids" })
+        });
+        const mids = await res.json();
+        if (!mids || typeof mids !== "object") return;
+
+        INSTRUMENTS.forEach(inst => {
+          if (liveFlags[inst.id] || !Array.isArray(inst.hlKeys)) return;
+          for (const key of inst.hlKeys) {
+            if (mids[key] !== undefined) {
+              const val = parseFloat(mids[key]);
+              if (!isNaN(val) && val > 0) {
+                prices[inst.id] = val;
+                liveFlags[inst.id] = true;
+                break;
+              }
+            }
+          }
+        });
+      } catch {}
+    }
+
     async function fetchFrankfurterFx() {
       try {
         const res = await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,JPY");
@@ -361,19 +392,19 @@
         const r = data && data.rates;
         if (!r) return;
 
-        if (r.EUR && r.EUR > 0) {
+        if (!liveFlags["EUR/USD"] && r.EUR > 0) {
           prices["EUR/USD"] = 1 / r.EUR;
           liveFlags["EUR/USD"] = true;
         }
-        if (r.GBP && r.GBP > 0) {
+        if (!liveFlags["GBP/USD"] && r.GBP > 0) {
           prices["GBP/USD"] = 1 / r.GBP;
           liveFlags["GBP/USD"] = true;
         }
-        if (r.EUR && r.GBP && r.EUR > 0) {
+        if (!liveFlags["EUR/GBP"] && r.EUR > 0 && r.GBP > 0) {
           prices["EUR/GBP"] = r.GBP / r.EUR;
           liveFlags["EUR/GBP"] = true;
         }
-        if (r.JPY && r.JPY > 0) {
+        if (!liveFlags["USD/JPY"] && r.JPY > 0) {
           prices["USD/JPY"] = r.JPY;
           liveFlags["USD/JPY"] = true;
         }
@@ -381,9 +412,9 @@
     }
 
     async function updateRealPrices() {
-      await Promise.all([fetchBinanceCrypto(), fetchFrankfurterFx()]);
+      await Promise.all([fetchBinanceSpot(), fetchBinanceFutures(), fetchHyperliquidMids(), fetchFrankfurterFx()]);
       const liveCount = Object.values(liveFlags).filter(Boolean).length;
-      document.getElementById("dataStatus").textContent = `Gerçek API: ${liveCount}/16 ürün canlı (Kripto + FX)`;
+      document.getElementById("dataStatus").textContent = `Binance + Hyperliquid + FX: ${liveCount}/16 canlı`;
       renderAllPriceViews();
     }
 
@@ -398,7 +429,7 @@
       renderAllPriceViews();
       updateRealPrices();
       if (!window.__realDataTimer) {
-        window.__realDataTimer = setInterval(updateRealPrices, 15000);
+        window.__realDataTimer = setInterval(updateRealPrices, 10000);
       }
     }
 
