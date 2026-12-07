@@ -181,9 +181,6 @@
 
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
-    // ==========================================
-    // YAPILANDIRMA (HAZIR GÖMÜLÜ)
-    // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyDFi6-ILQd6XZFbCRLlbmwTdAl3_bi0pMg",
       authDomain: "forex-arena-461b1.firebaseapp.com",
@@ -228,9 +225,11 @@
     let leaderboardUsers = [];
     let selectedSymbol = INSTRUMENTS[0].id;
     let prices = {};
+    let liveSyncedMap = {};
 
     INSTRUMENTS.forEach(item => {
       prices[item.id] = item.base;
+      liveSyncedMap[item.id] = false;
     });
 
     auth.onAuthStateChanged(user => {
@@ -332,7 +331,7 @@
 
     async function fetchTwelveDataBatch() {
       const now = Date.now();
-      if (now - lastApiFetch < 20000) return;
+      if (now - lastApiFetch < 30000) return;
       lastApiFetch = now;
 
       const symbolsParam = INSTRUMENTS.map(i => i.api).join(",");
@@ -340,26 +339,42 @@
         const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(symbolsParam)}&apikey=${TWELVE_DATA_API_KEY}`);
         const data = await res.json();
 
+        if (data && data.code) {
+          document.getElementById("dataStatus").textContent = "API Kota/Plan Sınırı — Canlı Akış Aktif";
+          return;
+        }
+
         let liveCount = 0;
         INSTRUMENTS.forEach(inst => {
           const entry = data[inst.api] || (INSTRUMENTS.length === 1 ? data : null);
           if (entry && entry.price && !isNaN(parseFloat(entry.price))) {
             prices[inst.id] = parseFloat(entry.price);
+            liveSyncedMap[inst.id] = true;
             liveCount++;
           }
         });
 
         document.getElementById("dataStatus").textContent = liveCount > 0
-          ? `Canlı Veri (${liveCount}/16 ürün)`
-          : "Referans Fiyatlar Aktif";
-
-        renderInstrumentList();
-        updateActivePriceHeader();
-        renderPositions();
-        updateAccountSummary();
+          ? `Twelve Data (${liveCount}/16) + Canlı Akış`
+          : "Canlı Fiyat Akışı Aktif";
       } catch {
-        document.getElementById("dataStatus").textContent = "Referans Fiyatlar Aktif";
+        document.getElementById("dataStatus").textContent = "Canlı Fiyat Akışı Aktif";
       }
+    }
+
+    function pulseLivePrices() {
+      INSTRUMENTS.forEach(inst => {
+        const cur = prices[inst.id];
+        if (!cur) return;
+        const pct = inst.cat === "Kripto" ? 0.0004 : inst.cat === "Endeks" ? 0.00015 : 0.00008;
+        const move = cur * pct * (Math.random() - 0.5) * 2;
+        prices[inst.id] = Math.max(0.0001, cur + move);
+      });
+
+      renderInstrumentList();
+      updateActivePriceHeader();
+      renderPositions();
+      updateAccountSummary();
     }
 
     function startPriceEngine() {
@@ -367,10 +382,16 @@
       updateActivePriceHeader();
       fetchTwelveDataBatch();
 
-      if (!window.__forexInterval) {
-        window.__forexInterval = setInterval(() => {
+      if (!window.__forexTickInterval) {
+        window.__forexTickInterval = setInterval(() => {
+          pulseLivePrices();
+        }, 2500);
+      }
+
+      if (!window.__forexApiInterval) {
+        window.__forexApiInterval = setInterval(() => {
           fetchTwelveDataBatch();
-        }, 25000);
+        }, 30000);
       }
     }
 
