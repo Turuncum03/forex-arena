@@ -226,6 +226,7 @@
     let prices = {};
     let liveFlags = {};
     let sourceMap = {};
+    let isFetchingPrices = false;
 
     INSTRUMENTS.forEach(item => {
       prices[item.id] = item.base;
@@ -396,10 +397,16 @@
     }
 
     async function updateLivePrices() {
-      await Promise.all([fetchHyperliquidSources(), fetchBinanceSpot()]);
-      const liveCount = Object.values(liveFlags).filter(Boolean).length;
-      document.getElementById("dataStatus").textContent = `Canlı Akış: ${liveCount}/16 ürün aktif`;
-      renderAllPriceViews();
+      if (isFetchingPrices) return;
+      isFetchingPrices = true;
+      try {
+        await Promise.all([fetchHyperliquidSources(), fetchBinanceSpot()]);
+        const liveCount = Object.values(liveFlags).filter(Boolean).length;
+        document.getElementById("dataStatus").textContent = `Canlı Akış (1.5s): ${liveCount}/16 ürün aktif`;
+        renderAllPriceViews();
+      } finally {
+        isFetchingPrices = false;
+      }
     }
 
     function renderAllPriceViews() {
@@ -412,9 +419,10 @@
     function startPriceEngine() {
       renderAllPriceViews();
       updateLivePrices();
-      if (!window.__hlPriceInterval) {
-        window.__hlPriceInterval = setInterval(updateLivePrices, 5000);
+      if (window.__hlPriceInterval) {
+        clearInterval(window.__hlPriceInterval);
       }
+      window.__hlPriceInterval = setInterval(updateLivePrices, 1500);
     }
 
     function formatPrice(symbolId, val) {
